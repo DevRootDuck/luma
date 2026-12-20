@@ -29,7 +29,7 @@ class MediaRepository(
         var videoUri: String? = null
         if (cfg.saveToSystemGallery) {
             if (media.type != MediaType.VIDEO) {
-                photoUri = storage.exportImage(media.posterFile, media.posterFile.name)?.toString()
+                photoUri = storage.exportPhotoOrMotion(media.posterFile, media.videoFile, media.keyOffsetMs)?.toString()
             }
             if (media.type == MediaType.VIDEO && media.videoFile != null) {
                 videoUri = storage.exportVideo(media.videoFile, media.videoFile.name)?.toString()
@@ -105,7 +105,7 @@ class MediaRepository(
         if (previous.absolutePath != original) previous.delete()
         storage.deleteExported(entity.exportedPhotoUri)
         val cfg = settings.settings.first()
-        val newUri = if (cfg.saveToSystemGallery) storage.exportImage(out, out.name)?.toString() else null
+        val newUri = if (cfg.saveToSystemGallery) storage.exportPhotoOrMotion(out, File(videoPath), offsetMs)?.toString() else null
         val updated = entity.copy(
             posterPath = out.absolutePath,
             originalPosterPath = original,
@@ -126,7 +126,7 @@ class MediaRepository(
         if (entity.posterPath != original) File(entity.posterPath).delete()
         storage.deleteExported(entity.exportedPhotoUri)
         val cfg = settings.settings.first()
-        val newUri = if (cfg.saveToSystemGallery) storage.exportImage(File(original), File(original).name)?.toString() else null
+        val newUri = if (cfg.saveToSystemGallery) storage.exportPhotoOrMotion(File(original), entity.videoPath?.let { File(it) }, entity.originalKeyOffsetMs)?.toString() else null
         val updated = entity.copy(
             posterPath = original,
             originalPosterPath = null,

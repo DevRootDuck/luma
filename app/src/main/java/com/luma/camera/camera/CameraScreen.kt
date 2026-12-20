@@ -4,6 +4,7 @@ import android.view.WindowManager
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -251,6 +252,44 @@ private fun TopBar(state: CameraUiState, vm: CameraViewModel, onOpenSettings: ()
     }
 }
 
+/** Selo "LIVE" no visor: amarelo com ponto pulsante quando a Live Photo está ativa. */
+@Composable
+private fun LiveBadge(active: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
+    val pulse by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(800),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "pulse",
+    )
+    val yellow = Color(0xFFFFD60A)
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (active) yellow else Color(0x99000000))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(if (active) Color.Black.copy(alpha = pulse) else Color.White.copy(alpha = 0.6f)),
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(
+            if (active) "LIVE" else "LIVE DESLIGADA",
+            color = if (active) Color.Black else Color.White.copy(alpha = 0.85f),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
 /** Pílula com o modo atual; abre menu com os modos e as opções da Live Photo. */
 @Composable
 private fun ModePill(state: CameraUiState, vm: CameraViewModel) {
@@ -376,6 +415,16 @@ private fun PreviewArea(state: CameraUiState, vm: CameraViewModel, previewView: 
 
         if (state.recording) {
             RecordingBadge(Formatters.duration(state.recordingMs), Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
+        } else if (state.mode != CaptureMode.VIDEO) {
+            // Indicador sempre visível: amarelo e pulsando = Live ligada; cinza riscado = desligada (toque para alternar).
+            LiveBadge(
+                active = state.mode.isLive,
+                enabled = state.liveAvailable && !state.busy,
+                onClick = {
+                    vm.selectMode(if (state.mode.isLive) CaptureMode.PHOTO else CaptureMode.LIVE_PHOTO)
+                },
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+            )
         }
 
         if (state.evSupported && state.evMax > state.evMin) {

@@ -134,6 +134,7 @@ fun LumaRoot() {
                             vm = galleryVm,
                             startId = target.mediaId,
                             shareUri = { container.storage.shareUri(it) },
+                            motionPhotoFile = { poster, video, offset -> container.storage.motionPhoto(poster, video, offset) },
                             onBack = { screen = Screen.Gallery },
                         )
                         Screen.Settings -> SettingsScreen(

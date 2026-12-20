@@ -36,6 +36,24 @@ class StorageManager(private val context: Context) {
     fun shareUri(file: File): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 
+    /** Gera (em cache) a Motion Photo: foto + vídeo no mesmo JPEG. Null se não for possível. */
+    fun motionPhoto(poster: File, video: File, keyOffsetMs: Long): File? {
+        val dir = File(context.cacheDir, "motion").also { it.mkdirs() }
+        val out = File(dir, poster.name)
+        return if (MotionPhoto.build(poster, video, out, keyOffsetMs * 1000L)) out else null
+    }
+
+    /**
+     * Exporta a foto para Pictures/Luma. Se houver vídeo (Live Photo), exporta como Motion Photo,
+     * para a galeria do sistema reconhecer o movimento; se falhar, exporta só a foto.
+     */
+    fun exportPhotoOrMotion(poster: File, video: File?, keyOffsetMs: Long): Uri? {
+        val motion = if (video != null && video.exists()) motionPhoto(poster, video, keyOffsetMs) else null
+        val uri = exportImage(motion ?: poster, poster.name)
+        motion?.delete()
+        return uri
+    }
+
     /** Copia uma foto para Pictures/Luma. */
     fun exportImage(file: File, displayName: String): Uri? =
         exportFile(file, displayName, "image/jpeg", "${Environment.DIRECTORY_PICTURES}/Luma", isVideo = false)

@@ -84,6 +84,7 @@ fun MediaViewerScreen(
     vm: GalleryViewModel,
     startId: Long,
     shareUri: (File) -> Uri,
+    motionPhotoFile: (File, File, Long) -> File?,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -130,7 +131,15 @@ fun MediaViewerScreen(
         playingId = e.id
     }
 
-    LaunchedEffect(pagerState.currentPage) { stop() }
+    LaunchedEffect(pagerState.currentPage) {
+        stop()
+        // Live Photo: ao abrir, toca uma vez sozinha, como uma foto que ganha vida.
+        val e = list.getOrNull(pagerState.currentPage)
+        if (e != null && e.isLive) {
+            delay(450)
+            play(e)
+        }
+    }
 
     var showInfo by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
@@ -244,7 +253,14 @@ fun MediaViewerScreen(
             onDismissRequest = { showShare = false },
             containerColor = LumaColors.SurfaceHigh,
             title = { Text("Compartilhar Live Photo", color = Color.White) },
-            text = { Text("Escolha o formato: a foto principal ou o vídeo com o movimento.", color = LumaColors.Muted) },
+            text = {
+                Text(
+                    "Vídeo: funciona em WhatsApp, TikTok e redes sociais.\n" +
+                        "Foto com movimento: mantém a Live Photo em apps como Google Fotos e galerias Samsung; " +
+                        "em outros apps aparece só a foto.",
+                    color = LumaColors.Muted,
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showShare = false
@@ -252,7 +268,12 @@ fun MediaViewerScreen(
                 }) { Text("Vídeo") }
             },
             dismissButton = {
-                TextButton(onClick = { showShare = false; share(File(current.posterPath), "image/jpeg") }) { Text("Foto") }
+                TextButton(onClick = {
+                    showShare = false
+                    val video = current.videoPath?.let { File(it) }
+                    val motion = video?.let { motionPhotoFile(File(current.posterPath), it, current.keyOffsetMs) }
+                    share(motion ?: File(current.posterPath), "image/jpeg")
+                }) { Text("Foto com movimento") }
             },
         )
     }
@@ -352,6 +373,21 @@ private fun ViewerPage(
                     )
                 },
         )
+        if (entity.isLive && !playing) {
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 96.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0x99000000))
+                    .clickable { onPlayRequested() }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LiveIcon(size = 18.dp)
+                Text("  Toque para reproduzir · segure a foto", color = Color.White, fontSize = 13.sp)
+            }
+        }
         if (playing) {
             AndroidView(
                 factory = { ctx ->

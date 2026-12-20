@@ -32,3 +32,8 @@
 
 ## Do desenvolvimento
 - **O código ainda não foi compilado nem testado em aparelho** (ver `docs/TESTES.md`).
+
+## Live Photo fora do Luma
+
+- O Android não tem um formato "Live Photo" universal. O Luma salva na galeria do sistema uma **Motion Photo** (JPEG + vídeo MP4 no mesmo arquivo, metadados XMP do Google). Google Fotos e galerias que suportam o formato mostram o movimento. Isso depende do aparelho e não foi testado em nenhum aqui.
+- WhatsApp, TikTok, Instagram e similares **não** suportam Motion Photo: enviam só a foto. Para esses apps, use Compartilhar > Vídeo (ou Exportar como vídeo).
