@@ -1,0 +1,75 @@
+name: Build Luma APK
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Permitir execução do Gradle Wrapper
+        run: chmod +x ./gradlew
+
+      - name: Testes unitários
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: APK de debug
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Preparar assinatura do release
+        env:
+          LUMA_KEYSTORE_BASE64: ${{ secrets.LUMA_KEYSTORE_BASE64 }}
+          LUMA_KEYSTORE_PASSWORD: ${{ secrets.LUMA_KEYSTORE_PASSWORD }}
+          LUMA_KEY_ALIAS: ${{ secrets.LUMA_KEY_ALIAS }}
+          LUMA_KEY_PASSWORD: ${{ secrets.LUMA_KEY_PASSWORD }}
+        run: |
+          if [ -n "$LUMA_KEYSTORE_BASE64" ]; then
+            echo "$LUMA_KEYSTORE_BASE64" | base64 -d > luma-release.jks
+            STORE_PASS="$LUMA_KEYSTORE_PASSWORD"; ALIAS="$LUMA_KEY_ALIAS"; KEY_PASS="$LUMA_KEY_PASSWORD"
+          else
+            STORE_PASS="luma-ci-pass"; ALIAS="luma-ci"; KEY_PASS="luma-ci-pass"
+            keytool -genkeypair -keystore luma-release.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Luma CI, O=Luma"
+          fi
+          {
+            echo "storeFile=luma-release.jks"
+            echo "storePassword=$STORE_PASS"
+            echo "keyAlias=$ALIAS"
+            echo "keyPassword=$KEY_PASS"
+          } > keystore.properties
+
+      - name: APK de release
+        run: ./gradlew --no-daemon assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luma-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luma-release-apk
+          path: app/build/outputs/apk/release/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorios-de-erro
+          path: |
+            app/build/reports/
+            app/build/test-results/
