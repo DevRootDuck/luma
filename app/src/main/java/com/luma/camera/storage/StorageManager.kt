@@ -49,7 +49,14 @@ class StorageManager(private val context: Context) {
      */
     fun exportPhotoOrMotion(poster: File, video: File?, keyOffsetMs: Long): Uri? {
         val motion = if (video != null && video.exists()) motionPhoto(poster, video, keyOffsetMs) else null
-        val uri = exportImage(motion ?: poster, poster.name)
+        // Galerias (Google, Xiaomi) costumam reconhecer Motion Photo pelo nome ("MV..." no início e
+        // "_MP" no fim) e pela pasta de câmera (DCIM).
+        val uri = if (motion != null) {
+            val stem = poster.nameWithoutExtension
+            exportFile(motion, "MVIMG_${stem}_MP.jpg", "image/jpeg", "${Environment.DIRECTORY_DCIM}/Luma", isVideo = false)
+        } else {
+            exportImage(poster, poster.name)
+        }
         motion?.delete()
         return uri
     }
