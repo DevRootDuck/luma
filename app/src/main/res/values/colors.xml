@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="luma_black">#FF000000</color>
+    <color name="luma_bg_top">#FF0B0B10</color>
+    <color name="luma_bg_bottom">#FF17171E</color>
+</resources>
