@@ -66,6 +66,7 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 import coil.request.ImageRequest
 import com.luma.camera.core.Formatters
 import com.luma.camera.storage.MediaEntity
