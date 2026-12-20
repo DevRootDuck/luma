@@ -57,32 +57,32 @@ object MotionPhoto {
         return pos
     }
 
-    private fun xmp(videoLen: Long, presentationUs: Long): String = """<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Luma">
- <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-  <rdf:Description rdf:about=""
-    xmlns:GCamera="http://ns.google.com/photos/1.0/camera/"
-    xmlns:Container="http://ns.google.com/photos/1.0/container/"
-    xmlns:Item="http://ns.google.com/photos/1.0/container/item/"
-    GCamera:MotionPhoto="1"
-    GCamera:MotionPhotoVersion="1"
-    GCamera:MotionPhotoPresentationTimestampUs="$presentationUs"
-    GCamera:MicroVideo="1"
-    GCamera:MicroVideoVersion="1"
-    GCamera:MicroVideoOffset="$videoLen"
-    GCamera:MicroVideoPresentationTimestampUs="$presentationUs">
-   <Container:Directory>
-    <rdf:Seq>
-     <rdf:li rdf:parseType="Resource">
-      <Container:Item Item:Mime="image/jpeg" Item:Semantic="Primary" Item:Length="0" Item:Padding="0"/>
-     </rdf:li>
-     <rdf:li rdf:parseType="Resource">
-      <Container:Item Item:Mime="video/mp4" Item:Semantic="MotionPhoto" Item:Length="$videoLen" Item:Padding="0"/>
-     </rdf:li>
-    </rdf:Seq>
-   </Container:Directory>
-  </rdf:Description>
- </rdf:RDF>
-</x:xmpmeta>
-<?xpacket end="w"?>"""
+    /** Mesma estrutura de uma Motion Photo que a galeria da Xiaomi reconhece (MicroVideo + MotionPhoto + Container). */
+    private fun xmp(videoLen: Long, presentationUs: Long): String = """<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description rdf:about=""
+        xmlns:GCamera="http://ns.google.com/photos/1.0/camera/"
+        xmlns:Container="http://ns.google.com/photos/1.0/container/"
+        xmlns:Item="http://ns.google.com/photos/1.0/container/item/"
+      GCamera:MicroVideo="1"
+      GCamera:MicroVideoVersion="1"
+      GCamera:MicroVideoOffset="$videoLen"
+      GCamera:MicroVideoPresentationTimestampUs="$presentationUs"
+      GCamera:MotionPhoto="1"
+      GCamera:MotionPhotoVersion="1"
+      GCamera:MotionPhotoPresentationTimestampUs="$presentationUs">
+      <Container:Directory>
+        <rdf:Seq>
+          <rdf:li rdf:parseType="Resource">
+            <Container:Item Item:Mime="image/jpeg" Item:Semantic="Primary"/>
+          </rdf:li>
+          <rdf:li rdf:parseType="Resource">
+            <Container:Item Item:Mime="video/mp4" Item:Semantic="MotionPhoto"
+                Item:Length="$videoLen" Item:Padding="0"/>
+          </rdf:li>
+        </rdf:Seq>
+      </Container:Directory>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>"""
 }
